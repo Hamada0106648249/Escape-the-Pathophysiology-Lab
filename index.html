@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pharma Escape Room — MCQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{ --accent: #2563eb; }
+    body{ font-family: 'Poppins', sans-serif; }
+    .room{ background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%); }
+    .door{ position: relative; border-radius: 1rem; overflow: hidden; }
+    .door::before{ content:""; position:absolute; inset:0; background: radial-gradient(120px 120px at 20% 20%, rgba(37,99,235,.08), transparent 60%), radial-gradient(120px 120px at 80% 30%, rgba(37,99,235,.06), transparent 60%), radial-gradient(160px 160px at 60% 80%, rgba(37,99,235,.05), transparent 60%);}    
+    .lock{ width: 84px; height: 84px; border-radius: 999px; border: 6px solid #1f2937; position: relative; background:#0ea5e9; box-shadow: inset 0 0 0 6px white;}
+    .lock::after{ content:""; position:absolute; left:50%; top:-42px; width:50px; height:50px; transform:translateX(-50%); border:6px solid #1f2937; border-bottom:none; border-radius:32px 32px 0 0; background:white; }
+    .shake{ animation:shake .25s linear 2; }
+    @keyframes shake{ 0%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}100%{transform:translateX(0)} }
+    .fade-in{ animation: fade .45s ease both; }
+    @keyframes fade{ from{opacity:0; transform: translateY(6px)} to{opacity:1; transform:none} }
+    .progress{ height:10px; border-radius:999px; background:#e2e8f0; overflow:hidden }
+    .progress>i{ display:block; height:100%; width:0%; background:linear-gradient(90deg, #22c55e, #2563eb); transition: width .4s ease; }
+    .choice{ transition: transform .06s ease; }
+    .choice:active{ transform: scale(.98); }
+    .correct{ outline: 3px solid #22c55e; }
+    .incorrect{ outline: 3px solid #ef4444; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+  <header class="max-w-5xl mx-auto px-4 py-5 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <span class="text-3xl">🔐🧪</span>
+      <div>
+        <h1 class="text-2xl md:text-3xl font-extrabold text-slate-800">Pharma Escape Room — MCQ</h1>
+        <p class="text-slate-600 -mt-1">Solve pharmacology puzzles to unlock each room and escape the lab.</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="btnHelp" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow hover:bg-blue-700">How to Play</button>
+      <button id="btnReset" class="bg-slate-700 text-white font-semibold py-2 px-4 rounded-lg shadow hover:bg-slate-800">Reset</button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pb-10">
+    <!-- HUD -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+      <div class="bg-white rounded-2xl shadow p-4 flex items-center justify-between">
+        <div class="text-slate-700"><span class="font-semibold">Room</span> <span id="room">1</span>/<span id="total">5</span></div>
+        <div class="text-slate-700"><span class="font-semibold">Score</span> <span id="score">0</span></div>
+      </div>
+      <div class="bg-white rounded-2xl shadow p-4 flex items-center justify-between">
+        <div class="text-slate-700"><span class="font-semibold">Timer</span> <span id="timer">00:00</span></div>
+        <div class="text-slate-700"><span class="font-semibold">Best Time</span> <span id="best">—</span></div>
+      </div>
+      <div class="bg-white rounded-2xl shadow p-4">
+        <div class="progress"><i id="progress"></i></div>
+        <div class="text-slate-500 text-xs mt-2">Progress to freedom</div>
+      </div>
+    </div>
+
+    <!-- Room -->
+    <section id="roomWrap" class="room bg-white rounded-2xl shadow p-6 md:p-8">
+      <div class="flex flex-col md:flex-row gap-6 items-center">
+        <div class="door w-full md:w-72 h-56 bg-slate-800 text-white grid place-items-center rounded-2xl">
+          <div class="lock" id="lock"></div>
+        </div>
+        <div class="flex-1">
+          <h2 id="qTitle" class="text-xl md:text-2xl font-bold text-slate-800 mb-2">Room 1 — Mechanism Lock</h2>
+          <p id="qText" class="text-slate-700 mb-4">This drug inhibits carbonic anhydrase in the proximal tubule. Choose the correct answer to unlock the door.</p>
+
+          <div id="choices" class="grid sm:grid-cols-2 gap-3"></div>
+
+          <div id="feedback" class="mt-4 text-slate-700 hidden"></div>
+
+          <div class="mt-5 flex items-center justify-between">
+            <button id="btnHint" class="text-blue-700 hover:underline">Hint</button>
+            <button id="btnNext" class="bg-green-600 text-white font-semibold py-2 px-4 rounded-lg shadow hover:bg-green-700 hidden">Unlock Next Room →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Finale -->
+    <section id="finale" class="hidden mt-6 bg-white rounded-2xl shadow p-6 md:p-8 text-center">
+      <div class="text-6xl mb-3">🎉</div>
+      <h2 class="text-2xl md:text-3xl font-extrabold text-slate-800 mb-2">You Escaped the Lab!</h2>
+      <p class="text-slate-700 mb-4">Final score: <span id="finalScore">0</span> · Time: <span id="finalTime">00:00</span></p>
+      <p class="text-slate-600 mb-5" id="bestLine"></p>
+      <button id="btnPlayAgain" class="bg-blue-600 text-white font-semibold py-2 px-5 rounded-lg shadow hover:bg-blue-700">Play Again</button>
+    </section>
+  </main>
+
+  <!-- Help Dialog -->
+  <dialog id="help" class="rounded-2xl p-0 w-[min(720px,95vw)]">
+    <div class="p-6">
+      <h3 class="text-2xl font-bold text-slate-800 mb-2">How to Play</h3>
+      <p class="text-slate-700 mb-3">Answer each multiple‑choice puzzle to unlock the next room. Questions are based on diuretics pharmacology (mechanisms, uses, adverse effects). Earn score for correct answers; time yourself to beat your best.</p>
+      <ul class="list-disc pl-6 text-slate-700 text-sm grid gap-1">
+        <li>Select one answer; immediate feedback will appear.</li>
+        <li>Correct answers unlock the next room; incorrect shakes the lock.</li>
+        <li>Use <strong>Hint</strong> for a nudge (no score penalty in this build).</li>
+        <li>Your fastest escape time is saved locally.</li>
+      </ul>
+      <div class="mt-4 flex justify-end"><form method="dialog"><button class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow hover:bg-blue-700">Close</button></form></div>
+    </div>
+  </dialog>
+
+  <script>
+    // ======= Pharmacology MCQs (drawn from your Diuretics Quest content) =======
+    const ROOMS = [
+      {
+        title: 'Room 1 — Mechanism Lock',
+        text: 'This drug inhibits carbonic anhydrase in the proximal tubule.',
+        choices: ['Acetazolamide', 'Mannitol', 'Thiazide', 'Spironolactone'],
+        answer: 0,
+        hint: 'Think proximal tubule enzyme that handles bicarbonate.',
+        explain: 'Acetazolamide is a carbonic anhydrase inhibitor acting in the proximal tubule; it reduces aqueous humor production and is useful in glaucoma.'
+      },
+      {
+        title: 'Room 2 — Adverse Effect Trap',
+        text: 'Which diuretic is classically associated with gynecomastia due to anti‑androgenic effects?',
+        choices: ['Thiazide', 'Loop diuretics', 'Spironolactone', 'Amiloride'],
+        answer: 2,
+        hint: 'Aldosterone antagonist with endocrine side effects.',
+        explain: 'Spironolactone antagonizes aldosterone receptors and can cause gynecomastia and other anti‑androgenic effects.'
+      },
+      {
+        title: 'Room 3 — Emergency Dial',
+        text: 'Best immediate option to reduce raised intracranial or intraocular pressure?',
+        choices: ['Mannitol', 'Acetazolamide', 'Thiazide', 'Loop diuretics'],
+        answer: 0,
+        hint: 'An osmotic agent that draws water out of tissues.',
+        explain: 'Mannitol is an osmotic diuretic used to reduce cerebral edema and intraocular pressure acutely.'
+      },
+      {
+        title: 'Room 4 — Hypertension Code',
+        text: 'Which class is considered first‑line in essential hypertension (among diuretics)?',
+        choices: ['Thiazide', 'Loop diuretics', 'Spironolactone', 'Amiloride'],
+        answer: 0,
+        hint: 'Distal convoluted tubule, Na⁺/Cl⁻ cotransporter.',
+        explain: 'Thiazide diuretics inhibit Na⁺/Cl⁻ in the DCT and are widely recommended first‑line in uncomplicated hypertension.'
+      },
+      {
+        title: 'Room 5 — Calcium Crisis',
+        text: 'Which diuretic class is particularly helpful in acute hypercalcemia management?',
+        choices: ['Loop diuretics', 'Thiazide', 'Amiloride', 'Spironolactone'],
+        answer: 0,
+        hint: 'Thick ascending limb target, promotes calciuria.',
+        explain: 'Loop diuretics inhibit NKCC2 in the TAL and increase calcium excretion; they are used in acute hypercalcemia with volume and electrolyte monitoring.'
+      }
+    ];
+
+    // ======= State =======
+    const ui = {
+      room: document.getElementById('room'), total: document.getElementById('total'), score: document.getElementById('score'),
+      timer: document.getElementById('timer'), best: document.getElementById('best'), progress: document.getElementById('progress'),
+      qTitle: document.getElementById('qTitle'), qText: document.getElementById('qText'), choices: document.getElementById('choices'),
+      feedback: document.getElementById('feedback'), lock: document.getElementById('lock'),
+      btnNext: document.getElementById('btnNext'), btnHint: document.getElementById('btnHint'),
+      help: document.getElementById('help'), btnHelp: document.getElementById('btnHelp'), btnReset: document.getElementById('btnReset'),
+      finale: document.getElementById('finale'), finalScore: document.getElementById('finalScore'), finalTime: document.getElementById('finalTime'), bestLine: document.getElementById('bestLine'), btnPlayAgain: document.getElementById('btnPlayAgain'),
+    };
+
+    const total = ROOMS.length; ui.total.textContent = total;
+    let state = { idx: 0, score: 0, answered: false, startTs: 0, timerId: null, best: localStorage.getItem('pharma_escape_best') || null };
+    if(state.best){ ui.best.textContent = state.best; }
+
+    // ======= Timer =======
+    function fmt(t){ const m = Math.floor(t/60), s = Math.floor(t%60); return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; }
+    function startTimer(){ state.startTs = performance.now(); state.timerId = setInterval(()=>{ const dt=(performance.now()-state.startTs)/1000; ui.timer.textContent = fmt(dt); }, 200); }
+    function stopTimer(){ clearInterval(state.timerId); state.timerId=null; return (performance.now()-state.startTs)/1000; }
+
+    // ======= Render Room =======
+    function render(){
+      const r = ROOMS[state.idx];
+      ui.room.textContent = state.idx+1;
+      ui.qTitle.textContent = r.title;
+      ui.qText.textContent = r.text;
+      ui.feedback.classList.add('hidden'); ui.feedback.textContent='';
+      ui.btnNext.classList.add('hidden');
+      ui.choices.innerHTML='';
+      ui.progress.style.width = `${(state.idx)/total*100}%`;
+      state.answered=false;
+
+      r.choices.forEach((c,i)=>{
+        const btn = document.createElement('button');
+        btn.className='choice bg-white border border-slate-300 rounded-xl px-4 py-3 text-left hover:border-slate-400 shadow-sm';
+        btn.innerHTML = `<div class='font-semibold text-slate-800'>${c}</div>`;
+        btn.onclick = ()=> select(i, btn);
+        ui.choices.appendChild(btn);
+      });
+    }
+
+    function select(i, btn){
+      if(state.answered) return;
+      state.answered=true;
+      const r = ROOMS[state.idx];
+      const correct = i===r.answer;
+      if(correct){
+        state.score += 20; ui.score.textContent = state.score;
+        btn.classList.add('correct');
+        ui.feedback.classList.remove('hidden');
+        ui.feedback.innerHTML = `<span class='text-green-600 font-semibold'>Correct.</span> ${r.explain}`;
+        ui.btnNext.classList.remove('hidden');
+      } else {
+        btn.classList.add('incorrect');
+        ui.lock.classList.remove('shake'); void ui.lock.offsetWidth; ui.lock.classList.add('shake');
+        ui.feedback.classList.remove('hidden');
+        ui.feedback.innerHTML = `<span class='text-red-600 font-semibold'>Not quite.</span> Try a different option or use a hint.`;
+      }
+    }
+
+    ui.btnNext.addEventListener('click', ()=>{
+      if(state.idx < total-1){
+        state.idx++; render();
+      } else {
+        finish();
+      }
+    });
+
+    ui.btnHint.addEventListener('click', ()=>{
+      const r = ROOMS[state.idx];
+      ui.feedback.classList.remove('hidden');
+      ui.feedback.innerHTML = `<span class='text-blue-600 font-semibold'>Hint:</span> ${r.hint}`;
+    });
+
+    function finish(){
+      const elapsed = stopTimer();
+      ui.progress.style.width='100%';
+      document.getElementById('roomWrap').classList.add('hidden');
+      ui.finale.classList.remove('hidden');
+      ui.finalScore.textContent = state.score;
+      ui.finalTime.textContent = fmt(elapsed);
+      // best time
+      const prev = state.best ? Number(state.best.split(':')[0])*60 + Number(state.best.split(':')[1]) : null;
+      if(prev===null || elapsed < prev){
+        const bestStr = fmt(elapsed); localStorage.setItem('pharma_escape_best', bestStr); ui.best.textContent = bestStr; ui.bestLine.textContent = `New best time! Previous: ${prev? fmt(prev): '—'}.`;
+      } else {
+        ui.bestLine.textContent = `Best time to beat: ${ui.best.textContent}.`;
+      }
+    }
+
+    function reset(){
+      state.idx=0; state.score=0; state.answered=false; ui.score.textContent='0'; ui.timer.textContent='00:00'; ui.progress.style.width='0%';
+      document.getElementById('roomWrap').classList.remove('hidden'); ui.finale.classList.add('hidden');
+      clearInterval(state.timerId); startTimer(); render();
+    }
+
+    // ======= Global Controls =======
+    ui.btnHelp.addEventListener('click', ()=> ui.help.showModal());
+    ui.btnReset.addEventListener('click', reset);
+    ui.btnPlayAgain.addEventListener('click', reset);
+
+    // ======= Init =======
+    startTimer(); render();
+  </script>
+</body>
+</html>
